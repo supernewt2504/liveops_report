@@ -19,6 +19,9 @@ function kstDate(d = new Date()) {
   return new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 const TODAY = kstDate();
+// 게임시장조사(비서컴) self_games 순위 소스: 공개 리포 raw. env 로 덮어쓰기 가능.
+const KR_SELF_BASE = process.env.KR_SELF_RANKS_BASE || cfg.krSelfRanksBase || '';
+const KR_SELF_WINDOW = parseInt(process.env.KR_SELF_RANKS_WINDOW || '10', 10);  // 최근 N일 백필
 
 // ---- 순위 조회: 지정 카테고리 무료/매출 차트에서 위치 찾기 (없으면 null=차트 외) ----
 async function googleRank(appId, collection, category) {
@@ -391,6 +394,48 @@ function applyRanks(db, ranks, targetId) {
     }
   }
 }
+// ---- 게임시장조사(비서컴 OCR) self_games: 자사 2종의 원스토어·갤럭시 인기/매출 순위 ----
+// 공개 리포 game-market-research 의 data/self_games/<date>.json 를 GitHub raw 로 읽는다.
+// 비서컴이 깊은 수집(원스토어 ~300위, 갤럭시 인기 ~200위)에서 자사 게임만 추려 매일 푸시.
+// 값: 숫자=순위, null=수집깊이 밖(순위없음). 프로젝트 id(projectA/projectB)로 매칭.
+function recentDates(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = new Date(TODAY + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - i);
+    out.push(d.toISOString().slice(0, 10));
+  }
+  return out;
+}
+async function fetchKrSelfRanks(base, projId, dates) {
+  const out = { onestore: {}, galaxy: {} };
+  for (const date of dates) {
+    try {
+      const res = await fetch(`${base}/${date}.json?_cb=${Date.now()}`, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
+      if (!res.ok) continue;   // 아직 안 올라온 날짜는 404 → 건너뜀
+      const j = await res.json();
+      const g = j.games?.[projId]; if (!g) continue;
+      if (g.onestore) out.onestore[date] = { popular: g.onestore.popular, grossing: g.onestore.grossing };
+      if (g.galaxy)   out.galaxy[date]   = { popular: g.galaxy.popular,   grossing: g.galaxy.grossing };
+    } catch { /* 네트워크 오류 무시 — 기존 시트/스냅샷 유지 */ }
+  }
+  return out;
+}
+// self_games 는 자사 전용 자동 소스 → 원스토어·갤럭시 순위를 (null 포함) 덮어쓴다.
+function applyKrSelfRanks(db, self, rp) {
+  const proj = db.projects[rp.id]; if (!proj) return;
+  const excl = new Set(rp.excludeStores || []);
+  for (const store of ['onestore', 'galaxy']) {
+    if (excl.has(store)) continue;
+    for (const [date, v] of Object.entries(self[store] || {})) {
+      if (!v || date > TODAY) continue;
+      proj.days[date] ??= { stores: {} };
+      const s = (proj.days[date].stores[store] ??= { metricsOnly: true });
+      if (v.popular !== undefined) s.rankFree = v.popular;
+      if (v.grossing !== undefined) s.rankGrossing = v.grossing;
+    }
+  }
+}
+
 // 지표 전용 스토어: 오늘자 스냅샷에 평점 등 기록 (리뷰/순위 없음)
 function mergeMetrics(days, key, r) {
   days[TODAY] ??= { stores: {} };
@@ -519,6 +564,15 @@ for (const rp of cfg.projects) {
   }
   if (!manualRanks && isFirst) manualRanks = loadRanksJson();   // 첫 프로젝트만 로컬 폴백
   if (manualRanks) applyRanks(db, manualRanks, rp.id);
+  // 게임시장조사 self_games 순위(원스토어·갤럭시)를 시트 뒤에 적용 → 자동 소스가 최종 우선
+  if (KR_SELF_BASE) {
+    try {
+      const selfRanks = await fetchKrSelfRanks(KR_SELF_BASE, rp.id, recentDates(KR_SELF_WINDOW));
+      const n = Object.keys(selfRanks.onestore).length + Object.keys(selfRanks.galaxy).length;
+      if (n) { applyKrSelfRanks(db, selfRanks, rp); console.log(`  🏅 [${rp.id}] 게임시장조사 self_games 순위 ${n}일치 반영`); }
+      else console.log(`  ℹ [${rp.id}] self_games 최근 ${KR_SELF_WINDOW}일 데이터 없음(아직 미푸시)`);
+    } catch (e) { console.warn(`  ! [${rp.id}] self_games 로드 실패:`, e.message); }
+  }
 }
 
 // 갤럭시 별점 폴백: 자동수집(삼성API)이 클라우드에서 막혀 별점이 null이므로, 설정값으로 고정.

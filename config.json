@@ -2,6 +2,7 @@
   "country": "kr",
   "lang": "ko",
   "ranksSheetCsvUrl": "",
+  "krSelfRanksBase": "https://raw.githubusercontent.com/supernewt2504/game-market-research/main/data/self_games",
   "reviewFetch": { "googleNum": 300, "applePages": 8 },
   "projects": [
     {
