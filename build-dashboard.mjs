@@ -31,6 +31,8 @@ const stores = { google: { connected: true, free: [], gross: [], reviews: [], ra
                  onestore: { connected: true, metricsOnly: true, free: [], gross: [], reviews: [], rating: [], totalRatings: null, downloads: null },
                  galaxy: { connected: true, metricsOnly: true, free: [], gross: [], reviews: [], rating: [], totalRatings: null, downloads: null } };
 const reviewsByDate = {};
+// 원스토어/갤럭시 순위 직전값 기억(수집 실패일 이어표시용)
+const kfill = { onestore: { free: null, gross: null }, galaxy: { free: null, gross: null } };
 for (const d of dates) {
   const rec = days[d].stores; const arr = [];
   for (const s of ['google', 'apple']) {
@@ -45,7 +47,12 @@ for (const d of dates) {
   // 지표 전용 스토어(원스토어/갤럭시): 평점 스냅샷 + 최신 누적평가/다운로드
   for (const s of ['onestore', 'galaxy']) {
     const st = rec[s] || {};
-    stores[s].free.push(st.rankFree ?? null); stores[s].gross.push(st.rankGrossing ?? null); stores[s].reviews.push(0);
+    // 순위 이어표시: 값이 있으면 그 값(직전값 갱신), 없고 '수집실패(미확인)'면 직전 정상값, 없고 '수집성공·깊이밖'이면 null(순위없음).
+    let free = st.rankFree ?? null;
+    if (free != null) kfill[s].free = free; else if (!st.rankKnownFree) free = kfill[s].free;
+    let gross = st.rankGrossing ?? null;
+    if (gross != null) kfill[s].gross = gross; else if (!st.rankKnownGross) gross = kfill[s].gross;
+    stores[s].free.push(free); stores[s].gross.push(gross); stores[s].reviews.push(0);
     stores[s].rating.push(st.overallScore ?? null);
     if (st.totalRatings != null) stores[s].totalRatings = st.totalRatings;
     if (st.downloads != null) stores[s].downloads = st.downloads;

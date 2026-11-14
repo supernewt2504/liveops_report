@@ -413,9 +413,13 @@ async function fetchKrSelfRanks(base, projId, dates) {
       const res = await fetch(`${base}/${date}.json?_cb=${Date.now()}`, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } });
       if (!res.ok) continue;   // 아직 안 올라온 날짜는 404 → 건너뜀
       const j = await res.json();
+      const dep = j.depth || {};
       const g = j.games?.[projId]; if (!g) continue;
-      if (g.onestore) out.onestore[date] = { popular: g.onestore.popular, grossing: g.onestore.grossing };
-      if (g.galaxy)   out.galaxy[date]   = { popular: g.galaxy.popular,   grossing: g.galaxy.grossing };
+      // known = 그날 해당 차트가 실제로 수집됨(depth>0). 전체 수집 실패일(depth 0)은 known=false → 뒤에서 직전값 이어표시.
+      if (g.onestore) out.onestore[date] = { popular: g.onestore.popular, grossing: g.onestore.grossing,
+        popKnown: (dep.onestore_popular || 0) > 0, grsKnown: (dep.onestore_grossing || 0) > 0 };
+      if (g.galaxy)   out.galaxy[date]   = { popular: g.galaxy.popular,   grossing: g.galaxy.grossing,
+        popKnown: (dep.galaxy_popular || 0) > 0,   grsKnown: (dep.galaxy_grossing || 0) > 0 };
     } catch { /* 네트워크 오류 무시 — 기존 시트/스냅샷 유지 */ }
   }
   return out;
@@ -430,8 +434,10 @@ function applyKrSelfRanks(db, self, rp) {
       if (!v || date > TODAY) continue;
       proj.days[date] ??= { stores: {} };
       const s = (proj.days[date].stores[store] ??= { metricsOnly: true });
-      if (v.popular !== undefined) s.rankFree = v.popular;
-      if (v.grossing !== undefined) s.rankGrossing = v.grossing;
+      // rankKnown*: 그날 순위를 '실제로 확인'했는지(=차트 수집 성공). null이어도 known이면 진짜 깊이밖(순위없음),
+      // known=false(수집실패)면 리포트에서 직전 정상값으로 이어표시.
+      if (v.popular !== undefined)  { s.rankFree = v.popular;      s.rankKnownFree  = !!v.popKnown; }
+      if (v.grossing !== undefined) { s.rankGrossing = v.grossing; s.rankKnownGross = !!v.grsKnown; }
     }
   }
 }
