@@ -215,16 +215,17 @@ async function buildReport(lang) {
 
   const csBlockHtml = (dates) => {
     const cs = proj.cs; if (projId !== 'projectC' || !cfgProj.helpdesk) return '';   // 삼노 전용(A/B 메일엔 고객문의 미노출)
-    const T = lang === 'zh' ? { t: '🎧 客服中心', none: '客服数据尚未汇总。', inq: '新增咨询', res: '已处理', pen: '未结案', cnt: '件', noInq: '该期间无咨询。' } : { t: '🎧 고객센터', none: '고객센터 집계가 아직 없습니다.', inq: '신규 문의', res: '처리 완료', pen: '미종결', cnt: '건', noInq: '해당 기간 접수된 문의가 없습니다.' };
+    const T = lang === 'zh' ? { t: '🎧 客服中心', none: '客服数据尚未汇总。', inq: '新增咨询', res: '已处理', pen: '未结案', cnt: '件', noInq: '无咨询' } : { t: '🎧 고객센터', none: '고객센터 집계가 아직 없습니다.', inq: '신규 문의', res: '처리 완료', pen: '미종결', cnt: '건', noInq: '접수된 문의 없음' };
     if (!cs) return block(T.t, '#b45309', '#fdf1e1', p(T.none));
     const set = new Set(dates); const dm = {}; for (const r of (cs.daily || [])) dm[r.date] = r;
     let cr = 0, rs = 0; for (const d of dates) { cr += dm[d]?.created || 0; rs += dm[d]?.resolved || 0; }
     const items = (cs.inquiries || []).filter(i => set.has(i.created)), pen = items.filter(i => !['처리완료', '처리불가'].includes(i.status)).length;
-    const cell = (k, v) => `<td style="padding:8px 12px;text-align:center"><div style="font-size:11.5px;color:${C.ink3}">${k}</div><div style="font-size:20px;font-weight:700;color:${C.ink}">${v}<span style="font-size:12px;font-weight:600;margin-left:2px">${T.cnt}</span></div></td>`;
-    let inner = `<table style="width:100%;border-collapse:collapse"><tr>${cell(T.inq, cr)}${cell(T.res, rs)}${cell(T.pen, pen)}</tr></table>`;
+    const th = h => `<th style="padding:7px 8px;font-size:12px;white-space:nowrap;text-align:right">${h}</th>`;
+    const td = (v, l) => `<td style="padding:7px ${l ? 10 : 8}px;border-bottom:1px solid ${C.bd};white-space:nowrap;${l ? 'font-weight:700;' : 'text-align:right;'}">${v}</td>`;
+    let inner = `<div style="margin-top:8px"><table style="border-collapse:collapse;width:100%;font-size:13px;border:1px solid ${C.bd};border-radius:8px;overflow:hidden"><tr style="background:${C.bg}"><th style="padding:7px 10px;text-align:left;font-size:12px">${lang === 'zh' ? '类别' : '구분'}</th>${th(T.inq)}${th(T.res)}${th(T.pen)}</tr><tr>${td(lang === 'zh' ? '客服' : '고객센터', true)}${td(cr + T.cnt)}${td(rs + T.cnt)}${td(pen + T.cnt)}</tr></table></div>`;
     const sm = dates.length === 1 ? cs.summary?.day : (cs.summary?.weeks || {})[dates[0]];
     const gist = sm?.gist && (sm.gist[lang] || sm.gist.ko);
-    inner += items.length ? (gist ? p(gist) : '') : p(T.noInq);
+    inner += items.length ? (gist ? `<p style="margin:8px 0 0;font-size:12.5px;color:${C.ink2}">${gist}</p>` : '') : `<div style="font-size:11px;color:${C.ink3};margin-top:4px">${T.noInq}</div>`;
     return block(T.t, '#b45309', '#fdf1e1', inner);
   };
 
@@ -305,10 +306,11 @@ async function buildReport(lang) {
       + (tnl ? p(L.topNeg(tnl[0], tnl[1])) : '');
     const loungeInner = loungeSection(mon, sun);
     subject = L.subjW(mon, sun);
+    const CSBLOCK = csBlockHtml(week);
     html = wrap(h2(L.titleW) + meta(L.metaW(mon, wd(mon), sun, wd(sun)))
-      + csBlockHtml(week)
       + block(L.storeBlock, STORE.col, STORE.bg, storeInner)
-      + (loungeInner ? block(L.loungeBlock, LOUNGE.col, LOUNGE.bg, loungeInner) : '') + linkbox + foot);
+      + (loungeInner ? block(L.loungeBlock, LOUNGE.col, LOUNGE.bg, loungeInner) : '')
+      + CSBLOCK + linkbox + foot);
   } else {
     const reportDate = allDates[allDates.length - 2] || latest;
     const pdt = allDates[allDates.indexOf(reportDate) - 1];
@@ -324,11 +326,12 @@ async function buildReport(lang) {
       + sub(L.subReview) + p(L.reviewD(s.tot, s.pos, s.neg, tnl));
     const loungeInner = loungeSection(reportDate, reportDate);
     subject = L.subjD(reportDate, wd(reportDate));
+    const CSBLOCK = csBlockHtml([reportDate]);
     html = wrap(h2(L.titleD) + meta(L.metaD(reportDate, wd(reportDate)))
       + kpiBlockHtml()
-      + csBlockHtml([reportDate])
       + block(L.storeBlock, STORE.col, STORE.bg, storeInner)
-      + (loungeInner ? block(L.loungeBlock, LOUNGE.col, LOUNGE.bg, loungeInner) : '') + linkbox + foot);
+      + (loungeInner ? block(L.loungeBlock, LOUNGE.col, LOUNGE.bg, loungeInner) : '')
+      + CSBLOCK + linkbox + foot);
   }
   if (process.env.MAIL_SUBJECT_SUFFIX) subject += ' ' + process.env.MAIL_SUBJECT_SUFFIX;   // 재발송 등 제목 접미사
   return { subject, html, attachments, chartPng };
