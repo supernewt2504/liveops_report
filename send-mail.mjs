@@ -54,7 +54,11 @@ try {
   const raw = process.env.RECIPIENTS_JSON
     ? JSON.parse(process.env.RECIPIENTS_JSON)
     : JSON.parse(readFileSync(join(DIR, 'recipients.json'), 'utf8'));
-  const rj = raw[projId];
+  let rj = raw[projId];
+  // env(RECIPIENTS_JSON)에 해당 프로젝트 항목이 없을 때만 저장소의 recipients.json 항목을 사용(신규 프로젝트 projectC 등, 기존 프로젝트 영향 없음)
+  if (rj === undefined && process.env.RECIPIENTS_JSON) {
+    try { rj = JSON.parse(readFileSync(join(DIR, 'recipients.json'), 'utf8'))[projId]; } catch {}
+  }
   if (Array.isArray(rj)) byLang.ko = rj.filter(e => /@/.test(e));
   else if (rj && typeof rj === 'object') for (const l of ['ko', 'zh']) if (Array.isArray(rj[l])) byLang[l] = rj[l].filter(e => /@/.test(e));
 } catch {}

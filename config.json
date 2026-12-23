@@ -3,7 +3,10 @@
   "lang": "ko",
   "ranksSheetCsvUrl": "",
   "krSelfRanksBase": "https://raw.githubusercontent.com/supernewt2504/game-market-research/main/data/self_games",
-  "reviewFetch": { "googleNum": 300, "applePages": 8 },
+  "reviewFetch": {
+    "googleNum": 300,
+    "applePages": 8
+  },
   "projects": [
     {
       "id": "projectA",
@@ -44,7 +47,29 @@
       "appleCategory": "GAMES",
       "categoryLabel": "게임 전체",
       "preLaunch": true,
-      "excludeStores": ["galaxy"]
+      "excludeStores": [
+        "galaxy"
+      ]
+    },
+    {
+      "id": "projectC",
+      "slug": "sam-FnP5hLmI",
+      "name": "삼국의 노예들",
+      "nameZh": "英杰并起",
+      "mailNameKo": "삼국의 노예들",
+      "mailNameZh": "英杰并起",
+      "google": "com.supernewt.threekingdoms.google",
+      "googleCategory": "GAME",
+      "appleCategory": "GAMES",
+      "categoryLabel": "게임 전체",
+      "excludeStores": [
+        "galaxy"
+      ],
+      "appleIdPending": 6770837037,
+      "onestore": "0001006296",
+      "helpdesk": true,
+      "helpdeskGame": "삼국의 노예들",
+      "lounge": "3kingdomsslaves"
     }
   ]
 }

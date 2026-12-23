@@ -726,6 +726,7 @@ function renderLounge(L){
   var prevTot = sIdx>0 ? ser[sIdx-1].totalPosts : null;
   var postDelta = snap?neuDelta(postsVal,prevTot):{cls:"flat",txt:""};
   var newCount = loungeNewInPeriod(lo, pr);
+  if(state.mode==="daily" && lo.newToday!=null && lo.newToday>newCount) newCount=lo.newToday;   // 최근글 목록 한도로 적게 잡힌 경우 스냅샷의 당일 신규 수 사용
   var newLbl = state.mode==="daily"?L.loungeKpiNew:L.loungeKpiNewWeek;
   var postsCard = snap
     ? '<span class="num">'+fmt(postsVal)+'</span><span class="unit">'+L.unitCnt+'</span>'+dchip(postDelta)
