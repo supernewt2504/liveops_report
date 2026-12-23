@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { fetchCsReport, helpdeskEnabled } from './lib/helpdesk.mjs';
+import { fetchGameKpi, fetchAdKpi, gameKpiEnabled } from './lib/gamekpi.mjs';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 // 런타임 데이터(data.json)·빌드 산출물 저장 위치. 클라우드는 영구 볼륨(/data), 로컬은 코드 디렉터리.
@@ -551,6 +552,22 @@ for (const proj of cfg.projects) {
     } catch (e) { console.warn('  ✗ 고객센터 수집 실패:', e.message); }
   } else if (proj.helpdesk && !helpdeskEnabled()) {
     console.log('  ℹ 고객센터 스킵 (HELPDESK_API_URL/HELPDESK_API_TOKEN 미설정)');
+  }
+  // 자체 게임 지표(DAU·NU·매출 등) — kpiSheet 설정이 있는 프로젝트만. 실패해도 리포트는 계속(직전 값 유지).
+  if (proj.kpiSheet && gameKpiEnabled()) {
+    try {
+      const k = await fetchGameKpi(proj.kpiSheet);
+      if (k) { db.projects[proj.id].gameKpi = k; console.log('  ✓ 게임 지표(시트): ' + k.date + ' · 전체 DAU ' + (k.total?.dau ?? '-') + ' · 매출 ' + (k.total?.rev ?? '-')); }
+      else console.log('  ℹ 게임 지표 시트에 데이터 행 없음');
+    } catch (e) { console.warn('  ✗ 게임 지표 시트 읽기 실패(공유·탭 이름 확인):', e.message); }
+    // 광고 지표 탭 — 실패해도 게임 지표·리포트는 계속(광고 줄은 '집계 전')
+    if (proj.kpiSheet.adTab) {
+      try {
+        const ad = await fetchAdKpi(proj.kpiSheet, db.projects[proj.id].gameKpi?.date);
+        if (ad && db.projects[proj.id].gameKpi) { db.projects[proj.id].gameKpi.ads = ad; console.log('  ✓ 광고 지표(시트): ' + ad.date + ' · 광고비 ' + (ad.dayCost ?? '-') + ' · ' + (ad.status || '')); }
+        else console.log('  ℹ 광고 지표 시트에 데이터 행 없음');
+      } catch (e) { console.warn('  ✗ 광고 지표 시트 읽기 실패:', e.message); }
+    }
   }
 }
 

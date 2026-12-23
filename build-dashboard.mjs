@@ -92,6 +92,7 @@ const REAL = {
   projectName: proj.name, projectNameZh: cfgProj.nameZh || proj.name, country: (db.meta?.country || 'kr').toUpperCase(), lastRun: db.meta?.lastRun || '',
   dates, stores, reviewsByDate, storeList, icons: proj.icons || {}, recipients: recipients,
   lounge: loungeLatest ? { latest: loungeLatest, series: loungeSeries, byDate: loungeByDate } : null,
+  ...(cfgProj.kpiSheet ? { gameKpi: proj.gameKpi || { pending: true } } : {}),   // 자체 게임 지표(시트) — kpiSheet 설정 프로젝트만(A/B는 키 자체 없음)
   cs: (cfgProj.helpdesk && proj.cs) ? proj.cs : null,   // 고객센터(helpdesk) 집계 — helpdesk=true 프로젝트만
   totals: {
     google: { overallScore: last.google?.overallScore ?? null, totalRatings: last.google?.totalRatings ?? null },
@@ -100,7 +101,13 @@ const REAL = {
 };
 
 const TPL = TEMPLATE(JSON.stringify(REAL));
-const gen = (lang, showBar) => TPL.replace('__DEFAULTLANG__', lang).replace('__SHOWMAILBAR__', showBar ? 'true' : 'false');
+const HAS_GK = !!cfgProj.kpiSheet;   // 게임 지표(삼노 전용) — 없으면 템플릿에서 완전히 제거(A/B 출력 불변)
+const TPL_G = HAS_GK
+  ? TPL.replace('/*GKF*/', '').replace('/*GKE*/', '')
+      .replace('__GKHTML__', '<div class="hl-strip" id="hlStrip2" style="display:none"></div><div class="hl-strip" id="hlStrip3" style="display:none;border-top:1px solid var(--border)"></div>')
+      .replace('__GKCALL__', '  gkTotalStrip();\n').split('__GKSTORE__').join("'+gkStoreBlock(k)+'")
+  : TPL.replace(/\/\*GKF\*\/[\s\S]*?\/\*GKE\*\//, '').replace('__GKHTML__', '').replace('__GKCALL__', '').split('__GKSTORE__').join('');
+const gen = (lang, showBar) => TPL_G.replace('__DEFAULTLANG__', lang).replace('__SHOWMAILBAR__', showBar ? 'true' : 'false');
 // 파일명: 첫 프로젝트=dashboard(기존 호환), 그 외=dashboard-<projId>
 const base = projId === firstProjId ? 'dashboard' : `dashboard-${projId}`;
 writeFileSync(join(DATA_DIR, `${base}.html`), gen('ko', true));        // 운영자용 ko (수신자 바 O)
@@ -335,7 +342,7 @@ function TEMPLATE(dataJson) {
       <button id="pdfBtn" class="pdf-btn"><span>⤓</span> <span id="pdfTxt"></span></button>
     </div>
   </header>
-  <div class="summary"><div class="hl-basis" id="hlBasis"></div><div class="hl-strip" id="hlStrip"></div></div>
+  <div class="summary"><div class="hl-basis" id="hlBasis"></div><div class="hl-strip" id="hlStrip"></div>__GKHTML__</div>
   <section>
     <div class="sec-head"><h2 id="storeH"></h2><span class="hint" id="storeHint"></span></div>
     <div class="stores" id="stores"></div>
@@ -792,7 +799,41 @@ function renderLounge(L){
   if(tabs.length) paintBoardTabs(tabs, L);
 }
 
-function render(){
+/*GKF*/function gkLB(){
+  var zh=state.lang==="zh";
+  return zh?{adH:"广告指标",adDay:"当日广告费",adCum:"累计广告费",adRoasD:"当日ROAS",adRoasC:"累计ROAS",adInst:"安装",adCpi:"CPI",adVat:"广告费不含VAT",basis:"自有统计 · 基准日 %d",dau:"DAU",nu:"新增(NU)",rev:"销售额",mau:"本月MAU",nuc:"本月NU累计",revc:"本月销售累计",pre:"上线前",pend:"指标尚未汇总。",total:"全部 · "}
+           :{adH:"광고 지표",adDay:"일 광고비",adCum:"누적 광고비",adRoasD:"일 ROAS",adRoasC:"누적 ROAS",adInst:"설치",adCpi:"CPI",adVat:"광고비 VAT 별도",basis:"자체 집계 · 기준일 %d",dau:"DAU",nu:"NU(신규)",rev:"매출",mau:"이번 달 MAU",nuc:"월 NU 누적",revc:"월 매출 누적",pre:"출시 전",pend:"지표가 아직 집계되지 않았습니다.",total:"전체 · "};
+}
+function gkF(n){ return n==null?(state.lang==="zh"?"待汇总":"집계 전"):fmt(n); }
+function gkW(n){ return n==null?(state.lang==="zh"?"待汇总":"집계 전"):"₩"+fmt(n); }
+function gkTotalStrip(){
+  var el=document.getElementById("hlStrip2"); var g=REAL.gameKpi;
+  if(!g){ el.style.display="none"; return; }
+  document.getElementById("hlStrip").style.display="none";   // 삼노: 맨 위 기존 순위·리뷰 줄 제거(아래 스토어 현황·리뷰 분석에 있음)
+  var LB=gkLB(); el.style.display="";
+  el.style.gridTemplateColumns="repeat(6,1fr)";
+  if(g.pending||!g.total){ el.style.gridTemplateColumns="1fr"; el.innerHTML='<div class="hl"><span class="k">'+LB.pend+'</span></div>'; return; }
+  var t=g.total;
+  var cells=[[LB.dau,gkF(t.dau)],[LB.nu,gkF(t.nu)],[LB.rev,gkW(t.rev)],[LB.mau,gkF(t.mau)],[LB.nuc,gkF(t.nuCum)],[LB.revc,gkW(t.revCum)]];
+  el.innerHTML=cells.map(function(c,i){ return '<div class="hl"><span class="k">'+(i===0?LB.total:"")+c[0]+'</span><span class="v"><span class="num small">'+c[1]+'</span></span>'+(i===0?'<span class="sub">'+LB.basis.replace("%d",g.date)+'</span>':'')+'</div>'; }).join("");
+  var e3=document.getElementById("hlStrip3"), ad=g.ads; e3.style.display="";
+  var pct=function(v){ return v==null?gkF(null):v+"%"; };
+  var idle=ad&&(ad.status==="집행 전"||ad.status==="집행 없음"); var dash="—";
+  var stTxt=idle?(state.lang==="zh"?(ad.status==="집행 전"?"尚未投放":"当日无投放"):ad.status):"";
+  var acells=[[LB.adDay,ad?gkW(ad.dayCost):gkF(null)],[LB.adCum,ad?gkW(ad.cumCost):gkF(null)],[LB.adRoasD,ad?(ad.dayRoas==null?dash:pct(ad.dayRoas)):gkF(null)],[LB.adRoasC,ad?(ad.cumRoas==null?dash:pct(ad.cumRoas)):gkF(null)],[LB.adInst,ad?(ad.installs==null?dash:gkF(ad.installs)):gkF(null)],[LB.adCpi,ad?(ad.cpi==null?dash:gkW(ad.cpi)):gkF(null)]];
+  e3.style.gridTemplateColumns="repeat(6,1fr)";
+  e3.innerHTML=acells.map(function(c,i){ return '<div class="hl"><span class="k">'+(i===0?LB.adH+" · ":"")+c[0]+'</span><span class="v"><span class="num small">'+c[1]+'</span></span>'+(i===0?'<span class="sub">'+(stTxt?stTxt+" · ":"")+LB.adVat+'</span>':'')+'</div>'; }).join("");
+}
+function gkStoreBlock(k){
+  var g=REAL.gameKpi; if(!g) return "";
+  var LB=gkLB(); var d=g[k];
+  var wrapStyle='style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)"';
+  if(g.pending||!g.total) return "";
+  if(!d) return '<div '+wrapStyle+'><span class="k" style="font-size:12px;color:var(--ink-3)">'+LB.pre+'</span></div>';
+  var m=function(l,v){ return '<div class="metric"><span class="k">'+l+'</span><span class="v"><span class="num" style="font-size:15px">'+v+'</span></span></div>'; };
+  return '<div class="metrics" '+wrapStyle+'>'+m(LB.dau,gkF(d.dau))+m(LB.nu,gkF(d.nu))+m(LB.rev,gkW(d.rev))+m(LB.nuc,gkF(d.nuCum))+m(LB.revc,gkW(d.revCum))+'</div>';
+}
+/*GKE*/function render(){
   var L=tt(); var idxs=curIdxs(); var pv=prevIdxs();
   var cur=slot(idxs); var prev=pv?slot(pv):null;
   document.documentElement.lang=state.lang;
@@ -841,7 +882,7 @@ function render(){
     return '<div class="hl"><span class="k">'+p.k+'</span><span class="v">'+p.html+dchip(p.d)+'</span>'+(p.sub?'<span class="sub">'+p.sub+'</span>':'')+'</div>';
   }).join("");
 
-  document.getElementById("stores").innerHTML = REAL.storeList.map(function(k){
+__GKCALL__  document.getElementById("stores").innerHTML = REAL.storeList.map(function(k){
     var st=cur.stores[k], ps=prev?prev.stores[k]:null;
     if(!st.connected) return '<div class="card off"><div class="card-h">'+logoHtml(k)+'<span class="name">'+L.store[k]+'</span><span class="badge-off">'+L.off+'</span></div><div class="off-msg">'+L.offDesc+'</div></div>';
     var fd=rankDelta(st.free,ps?ps.free:null),gd2=rankDelta(st.gross,ps?ps.gross:null),nd=neuDelta(st.reviews,ps?ps.reviews:null),ad=hiDelta(st.rating,ps?ps.rating:null,2);
@@ -853,14 +894,14 @@ function render(){
         : (st.totalRatings!=null?('<span class="num">'+st.totalRatings+'</span><span class="unit">'+L.unitCnt+'</span>'):'<span class="num na">-</span>');
       var exCell='<div class="metric"><span class="k">'+exK+'</span><span class="v">'+exV+'</span></div>';
       return '<div class="card"><div class="card-h">'+logoHtml(k)+'<span class="name">'+L.store[k]+'</span><span class="badge-off">'+L.metricsBadge+'</span></div><div class="metrics">'+
-        cell(L.rFree,st.free,fd)+cell(L.rGross,st.gross,gd2)+exCell+rate+'</div><div class="card-note">'+L.metricsNote+'</div></div>';
+        cell(L.rFree,st.free,fd)+cell(L.rGross,st.gross,gd2)+exCell+rate+'</div>__GKSTORE__<div class="card-note">'+L.metricsNote+'</div></div>';
     }
     var pts=REAL.stores[k].gross.filter(function(v){return v!=null;}).length;
     var note = pts<2 ? L.trendAcc : L.trendN.replace("%d",pts);
     return '<div class="card"><div class="card-h">'+logoHtml(k)+'<span class="name">'+L.store[k]+'</span></div><div class="metrics">'+
       cell(L.rFree,st.free,fd)+cell(L.rGross,st.gross,gd2)+
       '<div class="metric"><span class="k">'+L.newR+'</span><span class="v"><span class="num">'+(st.reviews||0)+'</span><span class="unit">'+L.unitCnt+'</span>'+dchip(nd)+'</span></div>'+
-      rate+'</div><div class="card-note">'+note+'</div></div>';
+      rate+'</div>__GKSTORE__<div class="card-note">'+note+'</div></div>';
   }).join("");
 
   var subTpl = state.mode==="daily"?L.subDay:L.subWeek;

@@ -69,7 +69,13 @@
       "onestore": "0001006296",
       "helpdesk": true,
       "helpdeskGame": "삼국의 노예들",
-      "lounge": "3kingdomsslaves"
+      "lounge": "3kingdomsslaves",
+      "kpiSheet": {
+        "id": "18jRuy_6jLoqXjQtxWluc-bwEkquMIXTj0LT4FmjOIHw",
+        "tab": "삼노_일별_마켓",
+        "adTab": "삼노_일별_광고"
+      },
+      "hideExcludedStores": true
     }
   ]
 }

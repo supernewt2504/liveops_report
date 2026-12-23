@@ -159,6 +159,38 @@ async function buildReport(lang) {
   const block = (title, tcol, tbg, inner) => `<div style="border:1px solid ${C.bd};border-radius:12px;margin:14px 0;overflow:hidden"><div style="background:${tbg};padding:10px 16px;font-weight:700;font-size:14px;color:${tcol}">${title}</div><div style="padding:2px 16px 12px">${inner}</div></div>`;
   // 웹 리포트 링크(토큰)가 설정돼 있으면 버튼 노출 + 첨부 안내는 보조로. 없으면 기존 첨부 안내만.
   // 링크: config의 비밀 슬러그 우선(토큰 노출 없음). 없으면 짧은코드+토큰 폴백.
+  // 자체 게임 지표(시트) — kpiSheet 설정 프로젝트만. 값 없으면 '집계 전'.
+  const gkLB = () => (lang === 'zh')
+    ? { basis: d => `基准日 ${d} · 自有统计`, adInst: '安装', adH: '广告指标', adVat: '广告费不含VAT', adDay: '当日广告费', adCum: '累计广告费', adRoasD: '当日ROAS', adRoasC: '累计ROAS', pend: '指标尚未汇总。', dau: 'DAU', nu: '新增(NU)', rev: '销售额', mau: '本月MAU', nuc: '本月NU累计', revc: '本月销售累计', pre: '上线前', t: '📈 全部游戏指标', na: '待汇总' }
+    : { basis: d => `기준일 ${d} · 자체 집계`, adInst: '설치', adH: '광고 지표', adVat: '광고비 VAT 별도', adDay: '일 광고비', adCum: '누적 광고비', adRoasD: '일 ROAS', adRoasC: '누적 ROAS', pend: '지표가 아직 집계되지 않았습니다.', dau: 'DAU', nu: 'NU(신규)', rev: '매출', mau: '이번 달 MAU', nuc: '월 NU 누적', revc: '월 매출 누적', pre: '출시 전', t: '📈 전체 게임 지표', na: '집계 전' };
+  const gkF = n => n == null ? gkLB().na : Number(n).toLocaleString('en-US'), gkW = n => n == null ? gkLB().na : '₩' + Number(n).toLocaleString('en-US');
+  // 최상단 전체 지표 표 (삼노 전용)
+  const kpiBlockHtml = () => {
+    if (projId !== 'projectC' || !cfgProj.kpiSheet) return '';
+    const g = proj.gameKpi, LB = gkLB();
+    if (!g || !g.total) return block(LB.t, '#7a3fd0', '#f3ecfc', p(LB.pend));
+    const t = g.total, ad = g.ads, zh = lang === 'zh';
+    const idle = ad && (ad.status === '집행 전' || ad.status === '집행 없음');
+    const stT = idle ? (zh ? (ad.status === '집행 전' ? '尚未投放' : '当日无投放') : ad.status) : '';
+    const dsh = v => v == null ? '—' : v;
+    const TH = h => `<th style="padding:7px 8px;font-size:12px;white-space:nowrap;text-align:right">${h}</th>`;
+    const TD = (v, bold) => `<td style="padding:7px 8px;border-bottom:1px solid ${C.bd};text-align:right;white-space:nowrap;${bold ? 'font-weight:700;' : ''}">${v}</td>`;
+    const LBL = n => `<td style="padding:7px 10px;border-bottom:1px solid ${C.bd};white-space:nowrap;font-weight:700">${n}</td>`;
+    const tableOf = (head, row) => `<table style="border-collapse:collapse;width:100%;font-size:13px;border:1px solid ${C.bd};border-radius:8px;overflow:hidden"><tr style="background:${C.bg}"><th style="padding:7px 10px;text-align:left;font-size:12px">${zh ? '类别' : '구분'}</th>${head.map(TH).join('')}</tr><tr>${row}</tr></table>`;
+    const tbl = tableOf([LB.dau, LB.nu, LB.rev, LB.mau, LB.nuc, LB.revc], LBL(zh ? '全部' : '전체') + TD(gkF(t.dau)) + TD(gkF(t.nu)) + TD(gkW(t.rev)) + TD(gkF(t.mau)) + TD(gkF(t.nuCum)) + TD(gkW(t.revCum)));
+    const pc = v => v == null ? '—' : v + '%';
+    const adRow = ad ? LBL(zh ? '广告' : '광고') + TD(gkW(ad.dayCost)) + TD(gkW(ad.cumCost)) + TD(pc(ad.dayRoas)) + TD(pc(ad.cumRoas)) + TD(dsh(ad.installs == null ? null : gkF(ad.installs))) + TD(ad.cpi == null ? '—' : gkW(ad.cpi))
+                     : LBL(zh ? '广告' : '광고') + `<td colspan="6" style="padding:7px 8px;border-bottom:1px solid ${C.bd};text-align:center;color:${C.ink3}">${LB.na}</td>`;
+    const adTbl = `<div style="margin-top:10px">${tableOf([LB.adDay, LB.adCum, LB.adRoasD, LB.adRoasC, LB.adInst, 'CPI'], adRow)}<div style="font-size:11px;color:${C.ink3};margin-top:4px">${stT ? stT + ' · ' : ''}${LB.adVat}</div></div>`;
+    return block(LB.t, '#7a3fd0', '#f3ecfc', `<div style="font-size:12px;color:${C.ink3};margin:8px 0 6px">${LB.basis(g.date)}</div>` + tbl + adTbl);
+  };
+  // 스토어 현황표의 스토어별 지표 (삼노 전용)
+  const gkOn = () => projId === 'projectC' && cfgProj.kpiSheet && proj.gameKpi && proj.gameKpi.total;
+  const gkHead = () => { const LB = gkLB(); const h = t => `<th style="padding:7px 6px;font-size:11.5px;white-space:nowrap">${t}</th>`; return h(LB.dau) + h(LB.nu) + h(LB.rev) + h(LB.nuc) + h(LB.revc); };
+  const gkRow = k => { const d = proj.gameKpi[k], LB = gkLB(); const td = v => `<td style="padding:7px 6px;border-bottom:1px solid ${C.bd};text-align:right;white-space:nowrap">${v}</td>`;
+    if (!d) return `<td colspan="5" style="padding:7px 6px;border-bottom:1px solid ${C.bd};text-align:center;color:${C.ink3}">${LB.pre}</td>`;
+    return td(gkF(d.dau)) + td(gkF(d.nu)) + td(gkW(d.rev)) + td(gkF(d.nuCum)) + td(gkW(d.revCum)); };
+
   let slug = null;
   try { const _cfg = JSON.parse(readFileSync(join(DIR, 'config.json'), 'utf8')); slug = (_cfg.projects || []).find(p => p.id === projId)?.slug || null; } catch {}
   const shortCode = ['a', 'b', 'c', 'd'][Object.keys(db.projects).indexOf(projId)] || projId;
@@ -173,11 +205,27 @@ async function buildReport(lang) {
   const storeTable = (dt, pdt) => {
     let rows = '';
     for (const k of ['google', 'apple', 'onestore', 'galaxy']) {
+      if (cfgProj.hideExcludedStores && (cfgProj.excludeStores || []).includes(k)) continue;   // 해당 게임에 없는 스토어 행 숨김(projectC)
       const s = st(dt, k), ps = st(pdt, k);
       const cell = (v, d) => `<td style="padding:7px 10px;border-bottom:1px solid ${C.bd};text-align:center">${rk(v)}${d ? ` <span style="color:${d[0] === '▲' ? C.good : d[0] === '▼' ? C.bad : C.ink3};font-size:12px">${d}</span>` : ''}</td>`;
-      rows += `<tr><td style="padding:7px 10px;border-bottom:1px solid ${C.bd}">${L.storeNames[k]}</td>${cell(s.rankFree, dlt(s.rankFree, ps.rankFree))}${cell(s.rankGrossing, dlt(s.rankGrossing, ps.rankGrossing))}<td style="padding:7px 10px;border-bottom:1px solid ${C.bd};text-align:center">${s.overallScore != null ? '★' + s.overallScore.toFixed(2) : '-'}</td></tr>`;
+      rows += `<tr><td style="padding:7px 10px;border-bottom:1px solid ${C.bd}">${L.storeNames[k]}</td>${cell(s.rankFree, dlt(s.rankFree, ps.rankFree))}${cell(s.rankGrossing, dlt(s.rankGrossing, ps.rankGrossing))}<td style="padding:7px 10px;border-bottom:1px solid ${C.bd};text-align:center">${s.overallScore != null ? '★' + s.overallScore.toFixed(2) : '-'}</td>${gkOn() ? gkRow(k) : ''}</tr>`;
     }
-    return `<table style="border-collapse:collapse;width:100%;font-size:13px;border:1px solid ${C.bd};border-radius:8px;overflow:hidden"><tr style="background:${C.bg}"><th style="padding:7px 10px;text-align:left">${L.thStore}</th><th style="padding:7px 10px">${L.thFree}</th><th style="padding:7px 10px">${L.thGross}</th><th style="padding:7px 10px">${L.thRate}</th></tr>${rows}</table>`;
+    return `<table style="border-collapse:collapse;width:100%;font-size:13px;border:1px solid ${C.bd};border-radius:8px;overflow:hidden"><tr style="background:${C.bg}"><th style="padding:7px 10px;text-align:left">${L.thStore}</th><th style="padding:7px 10px">${L.thFree}</th><th style="padding:7px 10px">${L.thGross}</th><th style="padding:7px 10px">${L.thRate}</th>${gkOn() ? gkHead() : ''}</tr>${rows}</table>`;
+  };
+
+  const csBlockHtml = (dates) => {
+    const cs = proj.cs; if (projId !== 'projectC' || !cfgProj.helpdesk) return '';   // 삼노 전용(A/B 메일엔 고객문의 미노출)
+    const T = lang === 'zh' ? { t: '🎧 客服中心', none: '客服数据尚未汇总。', inq: '新增咨询', res: '已处理', pen: '未结案', cnt: '件', noInq: '该期间无咨询。' } : { t: '🎧 고객센터', none: '고객센터 집계가 아직 없습니다.', inq: '신규 문의', res: '처리 완료', pen: '미종결', cnt: '건', noInq: '해당 기간 접수된 문의가 없습니다.' };
+    if (!cs) return block(T.t, '#b45309', '#fdf1e1', p(T.none));
+    const set = new Set(dates); const dm = {}; for (const r of (cs.daily || [])) dm[r.date] = r;
+    let cr = 0, rs = 0; for (const d of dates) { cr += dm[d]?.created || 0; rs += dm[d]?.resolved || 0; }
+    const items = (cs.inquiries || []).filter(i => set.has(i.created)), pen = items.filter(i => !['처리완료', '처리불가'].includes(i.status)).length;
+    const cell = (k, v) => `<td style="padding:8px 12px;text-align:center"><div style="font-size:11.5px;color:${C.ink3}">${k}</div><div style="font-size:20px;font-weight:700;color:${C.ink}">${v}<span style="font-size:12px;font-weight:600;margin-left:2px">${T.cnt}</span></div></td>`;
+    let inner = `<table style="width:100%;border-collapse:collapse"><tr>${cell(T.inq, cr)}${cell(T.res, rs)}${cell(T.pen, pen)}</tr></table>`;
+    const sm = dates.length === 1 ? cs.summary?.day : (cs.summary?.weeks || {})[dates[0]];
+    const gist = sm?.gist && (sm.gist[lang] || sm.gist.ko);
+    inner += items.length ? (gist ? p(gist) : '') : p(T.noInq);
+    return block(T.t, '#b45309', '#fdf1e1', inner);
   };
 
   const buildRankChart = week => {
@@ -217,7 +265,8 @@ async function buildReport(lang) {
     rows.sort((a, b) => b.cnt - a.cnt);
     const top = rows.slice(0, 4);
     const userHtml = top.length ? top.map(r => `<div style="background:${C.bg};border:1px solid ${C.bd};border-left:3px solid ${LOUNGE.col};border-radius:8px;padding:9px 12px;margin-bottom:8px"><div style="margin-bottom:4px"><span style="font-weight:700;color:${C.ink};font-size:13px">${L.boardNames[r.name] || r.name}</span><span style="font-size:11px;font-family:monospace;color:${LOUNGE.col};background:${LOUNGE.bg};border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap">${r.cnt}${L.wUnit}</span></div><div style="font-size:12.5px;color:${C.ink2};line-height:1.55">${r.sum}</div></div>`).join('') : p(L.noUser);
-    return sub(L.subEvents) + evHtml + sub(L.subUser) + userHtml;
+    const stat = (projId === 'projectC' && LO.totalPosts != null) ? p(lang === 'zh' ? `论坛累计帖子 <b>${LO.totalPosts}</b> 篇${LO.newToday != null ? `，当日新增 <b>${LO.newToday}</b> 篇` : ''}。` : `라운지 누적 게시글 <b>${LO.totalPosts}건</b>${LO.newToday != null ? `, 당일 신규 <b>${LO.newToday}건</b>` : ''}입니다.`) : '';
+    return stat + sub(L.subEvents) + evHtml + sub(L.subUser) + userHtml;
   };
 
   // 웹 리포트 링크가 있으면 HTML 첨부는 생략(링크로 대체). 없을 때만 대시보드 HTML을 첨부.
@@ -257,6 +306,7 @@ async function buildReport(lang) {
     const loungeInner = loungeSection(mon, sun);
     subject = L.subjW(mon, sun);
     html = wrap(h2(L.titleW) + meta(L.metaW(mon, wd(mon), sun, wd(sun)))
+      + csBlockHtml(week)
       + block(L.storeBlock, STORE.col, STORE.bg, storeInner)
       + (loungeInner ? block(L.loungeBlock, LOUNGE.col, LOUNGE.bg, loungeInner) : '') + linkbox + foot);
   } else {
@@ -265,12 +315,18 @@ async function buildReport(lang) {
     const o = st(reportDate, 'onestore'), po = st(pdt, 'onestore');
     const s = senti(reviewsOf([reportDate])), tn = Object.entries(s.nt).sort((a, b) => b[1] - a[1])[0];
     const tnl = tn ? [L.topics[tn[0]] || tn[0], tn[1]] : null;
-    const storeInner = p(L.leadD(reportDate.slice(5).replace('-', '.'), rk(o.rankFree), rk(o.rankGrossing), dlt(o.rankFree, po?.rankFree) || L.noChg, dlt(o.rankGrossing, po?.rankGrossing) || L.noChg))
+    const _md = reportDate.slice(5).replace('-', '.');
+    const _lead = (projId === 'projectC' && o.rankFree == null && o.rankGrossing == null)
+      ? p(lang === 'zh' ? `${_md} ONE Store 人气·畅销榜均未进入榜单（无排名数据）。` : `${_md} 원스토어 인기·매출 순위는 모두 순위권 밖입니다(집계된 순위 없음).`)
+      : p(L.leadD(_md, rk(o.rankFree), rk(o.rankGrossing), dlt(o.rankFree, po?.rankFree) || L.noChg, dlt(o.rankGrossing, po?.rankGrossing) || L.noChg));
+    const storeInner = _lead
       + sub(L.subStore) + storeTable(reportDate, pdt)
       + sub(L.subReview) + p(L.reviewD(s.tot, s.pos, s.neg, tnl));
     const loungeInner = loungeSection(reportDate, reportDate);
     subject = L.subjD(reportDate, wd(reportDate));
     html = wrap(h2(L.titleD) + meta(L.metaD(reportDate, wd(reportDate)))
+      + kpiBlockHtml()
+      + csBlockHtml([reportDate])
       + block(L.storeBlock, STORE.col, STORE.bg, storeInner)
       + (loungeInner ? block(L.loungeBlock, LOUNGE.col, LOUNGE.bg, loungeInner) : '') + linkbox + foot);
   }
