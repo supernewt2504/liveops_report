@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { fetchCsReport, helpdeskEnabled } from './lib/helpdesk.mjs';
-import { fetchGameKpi, fetchAdKpi, gameKpiEnabled } from './lib/gamekpi.mjs';
+import { fetchGameKpi, fetchAdKpi, fetchTalk, gameKpiEnabled } from './lib/gamekpi.mjs';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 // 런타임 데이터(data.json)·빌드 산출물 저장 위치. 클라우드는 영구 볼륨(/data), 로컬은 코드 디렉터리.
@@ -567,6 +567,14 @@ for (const proj of cfg.projects) {
         if (ad && db.projects[proj.id].gameKpi) { db.projects[proj.id].gameKpi.ads = ad; console.log('  ✓ 광고 지표(시트): ' + ad.date + ' · 광고비 ' + (ad.dayCost ?? '-') + ' · ' + (ad.status || '')); }
         else console.log('  ℹ 광고 지표 시트에 데이터 행 없음');
       } catch (e) { console.warn('  ✗ 광고 지표 시트 읽기 실패:', e.message); }
+    }
+    // 유저 단톡 탭 — 실패해도 리포트는 계속(직전 값 유지)
+    if (proj.kpiSheet.talkTab) {
+      try {
+        const tk = await fetchTalk(proj.kpiSheet);
+        if (tk) { db.projects[proj.id].talk = tk; console.log('  ✓ 유저 단톡(시트): ' + Object.keys(tk).pop()); }
+        else console.log('  ℹ 유저 단톡 시트에 데이터 행 없음');
+      } catch (e) { console.warn('  ✗ 유저 단톡 시트 읽기 실패:', e.message); }
     }
   }
 }

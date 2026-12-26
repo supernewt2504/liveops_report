@@ -229,6 +229,31 @@ async function buildReport(lang) {
     return block(T.t, '#b45309', '#fdf1e1', inner);
   };
 
+  // 유저 단톡(카카오 오픈채팅) 추세 — 고객센터 바로 아래 (삼노 전용, 한국어 메일만. 2026-12-26 대표 지시)
+  const talkBlockHtml = (dates) => {
+    if (projId !== 'projectC' || !cfgProj.kpiSheet?.talkTab || lang === 'zh') return '';
+    const title = '💬 유저 단톡(카카오 오픈채팅)', tk = proj.talk || {}, has = dates.filter(d => tk[d]);
+    if (!has.length) return block(title, '#7a5a00', '#fff7d6', p('단톡 집계가 아직 없습니다.'));
+    const prev = d => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - 1); return tk[x.toISOString().slice(0, 10)]; };
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const diff = (a, b) => { if (a == null || b == null || a === b) return ''; const u = a > b; return ` <span style="color:${u ? C.good : C.bad};font-size:12px">${u ? '▲' : '▼'} ${Math.abs(a - b)}</span>`; };
+    const th = h => `<th style="padding:7px 6px;font-size:12px;white-space:nowrap;text-align:right">${h}</th>`;
+    const td = v => `<td style="padding:7px 6px;border-bottom:1px solid ${C.bd};white-space:nowrap;text-align:right">${v}</td>`;
+    const n = (v, u) => v == null ? '—' : v + u;
+    // 여러 날(주간)은 대화·신규를 합치고, 인원은 마지막 날 값. 참여 유저는 하루 최대값.
+    const sum = (no, f) => { const v = has.map(d => tk[d].rooms.find(r => r.no === no)?.[f]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+    const lastD = has[has.length - 1], pv = prev(has[0]);
+    const rowsHtml = tk[lastD].rooms.map(r => { const b = pv?.rooms?.find(x => x.no === r.no), one = dates.length === 1;
+      const us = has.map(d => tk[d].rooms.find(x => x.no === r.no)?.users).filter(x => x != null);
+      return `<tr><td style="padding:7px 10px;border-bottom:1px solid ${C.bd}"><b>${esc(r.no)}</b> <span style="color:${C.ink2}">${esc(r.name)}</span></td>`
+        + td(n(r.members, '명') + diff(r.members, b?.members)) + td(n(sum(r.no, 'joined'), '명')) + td(n(sum(r.no, 'msgs'), '건') + (one ? diff(r.msgs, b?.msgs) : '')) + td(n(us.length ? Math.max(...us) : null, '명') + (one ? diff(r.users, b?.users) : '')) + '</tr>'; }).join('');
+    const last = tk[has[has.length - 1]];
+    const li = (last.lines || []).map(x => { const m = x.match(/^\[(.+?)\]\s*(.*)$/); const bad = m && ['문제', '불만'].includes(m[1]);
+      return `<div style="font-size:12.5px;color:${C.ink2};margin:5px 0">${m ? `<b style="color:${bad ? C.bad : C.ink}">${esc(m[1])}</b> ${esc(m[2])}` : esc(x)}</div>`; }).join('');
+    return block(title, '#7a5a00', '#fff7d6', `<div style="margin-top:8px"><table style="border-collapse:collapse;width:100%;font-size:13px;border:1px solid ${C.bd};border-radius:8px;overflow:hidden"><tr style="background:${C.bg}"><th style="padding:7px 10px;text-align:left;font-size:12px">단톡</th>${th('인원')}${th('신규')}${th('대화')}${th('참여 유저')}</tr>${rowsHtml}</table></div>`
+      + (li ? `<div style="margin-top:8px">${li}</div>` : ''));
+  };
+
   const buildRankChart = week => {
     const series = [
       { key: 'onestore', metric: 'rankFree', color: '#e5352b' }, { key: 'onestore', metric: 'rankGrossing', color: '#f59e0b' },
@@ -306,7 +331,7 @@ async function buildReport(lang) {
       + (tnl ? p(L.topNeg(tnl[0], tnl[1])) : '');
     const loungeInner = loungeSection(mon, sun);
     subject = L.subjW(mon, sun);
-    const CSBLOCK = csBlockHtml(week);
+    const CSBLOCK = csBlockHtml(week) + talkBlockHtml(week);
     html = wrap(h2(L.titleW) + meta(L.metaW(mon, wd(mon), sun, wd(sun)))
       + block(L.storeBlock, STORE.col, STORE.bg, storeInner)
       + (loungeInner ? block(L.loungeBlock, LOUNGE.col, LOUNGE.bg, loungeInner) : '')
@@ -326,7 +351,7 @@ async function buildReport(lang) {
       + sub(L.subReview) + p(L.reviewD(s.tot, s.pos, s.neg, tnl));
     const loungeInner = loungeSection(reportDate, reportDate);
     subject = L.subjD(reportDate, wd(reportDate));
-    const CSBLOCK = csBlockHtml([reportDate]);
+    const CSBLOCK = csBlockHtml([reportDate]) + talkBlockHtml([reportDate]);
     html = wrap(h2(L.titleD) + meta(L.metaD(reportDate, wd(reportDate)))
       + kpiBlockHtml()
       + block(L.storeBlock, STORE.col, STORE.bg, storeInner)

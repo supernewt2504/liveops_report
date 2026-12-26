@@ -73,7 +73,7 @@
       "kpiSheet": {
         "id": "18jRuy_6jLoqXjQtxWluc-bwEkquMIXTj0LT4FmjOIHw",
         "tab": "삼노_일별_마켓",
-        "adTab": "삼노_일별_광고"
+        "adTab": "삼노_일별_광고", "talkTab": "삼노_일별_단톡"
       },
       "hideExcludedStores": true
     }
