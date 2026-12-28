@@ -93,6 +93,8 @@ const REAL = {
   dates, stores, reviewsByDate, storeList, icons: proj.icons || {}, recipients: recipients,
   lounge: loungeLatest ? { latest: loungeLatest, series: loungeSeries, byDate: loungeByDate } : null,
   ...(cfgProj.kpiSheet ? { gameKpi: proj.gameKpi || { pending: true } } : {}),   // 자체 게임 지표(시트) — kpiSheet 설정 프로젝트만(A/B는 키 자체 없음)
+  talkSum: (cfgProj.kpiSheet?.talkTab && proj.talkSummary) ? proj.talkSummary : null,   // 단톡 AI 총평(일·주)
+  talk: (cfgProj.kpiSheet?.talkTab && proj.talk) ? proj.talk : null,   // 유저 단톡(시트 탭) — 삼노 전용, 최근 14일, 한국어 화면만 표시(메일과 동일)
   cs: (cfgProj.helpdesk && proj.cs) ? proj.cs : null,   // 고객센터(helpdesk) 집계 — helpdesk=true 프로젝트만
   totals: {
     google: { overallScore: last.google?.overallScore ?? null, totalRatings: last.google?.totalRatings ?? null },
@@ -291,6 +293,10 @@ function TEMPLATE(dataJson) {
   .cs-dist-fill{display:block;height:100%;background:var(--accent);border-radius:999px;min-width:4px}
   .cs-dist-n{flex:none;font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;color:var(--ink-2);min-width:24px;text-align:right}
   .sub.na{color:var(--ink-3)}
+  .talk-tbl{border-collapse:collapse;width:100%;font-size:13px}
+  .talk-tbl th,.talk-tbl td{padding:8px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+  .talk-tbl th{font-size:12px;color:var(--ink-2);font-weight:600}
+  .talk-tbl .r{text-align:right}
   .bhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .bhead h3{margin:0}.bhead .sub{margin:0;font-size:12px;color:var(--ink-3)}
   .btabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
@@ -370,6 +376,10 @@ function TEMPLATE(dataJson) {
   <section id="csSection" style="display:none">
     <div class="sec-head"><h2 id="csH"></h2><span class="hint" id="csHint"></span></div>
     <div id="csWrap"></div>
+  </section>
+  <section id="talkSection" style="display:none">
+    <div class="sec-head"><h2>💬 유저 단톡(카카오 오픈채팅)</h2><span class="hint" id="talkHint"></span></div>
+    <div id="talkWrap"></div>
   </section>
   <footer><span class="mono-note" id="src"></span><span id="footR"></span></footer>
   <div class="mail-recipients" id="mailBox"></div>
@@ -706,6 +716,37 @@ function renderCS(L){
   }
   wrap.innerHTML=kpi+chart+dist+sumHtml;
 }
+// ===== 유저 단톡(카카오 오픈채팅) 렌더 — 메일 talkBlockHtml 과 같은 계산(주간: 대화·신규 합, 인원 마지막 날, 참여 유저 최대) =====
+function renderTalk(L){
+  var sec=document.getElementById("talkSection"), wrap=document.getElementById("talkWrap"); if(!sec) return;
+  if(!REAL.talk||state.lang==="zh"){ sec.style.display="none"; return; }
+  sec.style.display="";
+  var tk=REAL.talk, pd=csPeriodDates(), has=pd.filter(function(d){return tk[d];});
+  document.getElementById("talkHint").textContent=(state.mode==="weekly"?"주간 ":"")+periodTxt()+" 기준";
+  if(!has.length){ wrap.innerHTML='<div class="panel"><p class="sub na">이 기간의 단톡 집계가 없습니다. (최근 14일치만 보관)</p></div>'; return; }
+  var one=pd.length===1, lastD=has[has.length-1], last=tk[lastD];
+  var pv=tk[addDay(has[0],-1)];
+  function f(r,k){ var x=r[k]; return x==null?null:x; }
+  function sum(no,k){ var v=has.map(function(d){var r=tk[d].rooms.filter(function(x){return x.no===no;})[0]; return r?f(r,k):null;}).filter(function(x){return x!=null;}); return v.length?v.reduce(function(a,b){return a+b;},0):null; }
+  function dif(a,b){ if(a==null||b==null||a===b) return ""; var u=a>b; return ' <span class="chip '+(u?"good":"bad")+'" style="font-size:11px">'+(u?"▲":"▼")+" "+Math.abs(a-b)+"</span>"; }
+  function n(v,u){ return v==null?"—":v+u; }
+  var rows=last.rooms.map(function(r){
+    var b=pv&&pv.rooms?pv.rooms.filter(function(x){return x.no===r.no;})[0]:null;
+    var us=has.map(function(d){var x=tk[d].rooms.filter(function(y){return y.no===r.no;})[0]; return x&&x.users!=null?x.users:null;}).filter(function(x){return x!=null;});
+    return '<tr><td><b>'+esc(r.no)+'</b> <span class="sub" style="margin:0">'+esc(r.name)+'</span></td>'
+      +'<td class="r">'+n(r.members,"명")+dif(r.members,b?b.members:null)+'</td>'
+      +'<td class="r">'+n(sum(r.no,"joined"),"명")+'</td>'
+      +'<td class="r">'+n(sum(r.no,"msgs"),"건")+(one?dif(r.msgs,b?b.msgs:null):"")+'</td>'
+      +'<td class="r">'+n(us.length?Math.max.apply(null,us):null,"명")+(one?dif(r.users,b?b.users:null):"")+'</td></tr>';
+  }).join("");
+  var li=(last.lines||[]).map(function(x){ var ix=x.charAt(0)==="["?x.indexOf("]"):-1; var nm=ix>1?x.slice(1,ix):"", nt=ix>1?x.slice(ix+1).replace(/^ +/,""):x; var bad=(nm==="문제"||nm==="불만");
+    return '<div class="sum-topic">'+(nm?'<span class="chip '+(bad?"neg":"neu")+'">'+esc(nm)+'</span>':'')+'<span class="sum-note">'+esc(nt)+'</span></div>'; }).join("");
+  var tbl='<div class="panel" style="margin-bottom:14px"><table class="talk-tbl"><tr><th style="text-align:left">단톡</th><th class="r">인원</th><th class="r">신규</th><th class="r">대화</th><th class="r">참여 유저</th></tr>'+rows+'</table></div>';
+  var ts=REAL.talkSum||{}, gk=state.mode==="weekly"?((ts.weeks||{})[pd[0]]||null):((ts.days||{})[lastD]||null);
+  var gistHtml=(gk&&gk.gist)?'<p class="sum-gist">'+esc(gk.gist)+'</p>':'';
+  var sm='<div class="panel"><h3>단톡 현황 요약</h3><p class="sub">'+d2(lastD)+' 기준 · 방 '+last.rooms.length+'개 대화 요약'+(gistHtml?' · AI 분석':'')+'</p>'+gistHtml+(li?'<div class="sum-topics">'+li+'</div>':'<p class="sub na">요약 내용 없음</p>')+'</div>';
+  wrap.innerHTML=tbl+sm;
+}
 function renderMail(L){
   var box=document.getElementById("mailBox"); if(!box) return;
   if(!SHOW_MAIL_BAR){ box.innerHTML=""; return; } // 메일 첨부본에선 수신자 숨김
@@ -866,6 +907,7 @@ function gkStoreBlock(k){
   document.getElementById("loungeH").textContent=L.loungeH;
   renderLounge(L);
   renderCS(L);
+  renderTalk(L);
   renderMail(L);
   document.getElementById("footR").textContent=L.footR;
 
