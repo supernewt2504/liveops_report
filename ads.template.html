@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<title>삼국의 노예들 · 구글애즈 일일 리포트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef1f6;--surface:#fff;--surface-2:#f6f8fc;--surface-3:#eef2f8;--border:#dce2ec;--border-strong:#c4cddc;
+ --ink:#161b26;--ink-2:#414b5e;--ink-3:#6b7688;--accent:#2555d6;--accent-soft:#e5ecfd;
+ --good:#0f8a4c;--good-soft:#dcf3e6;--bad:#c62a3b;--bad-soft:#fbe3e6;--warn:#b56a09;--warn-soft:#fbeed6;--neu:#8a94a6;
+ --shadow:0 1px 2px rgba(20,27,38,.05),0 6px 20px rgba(20,27,38,.06);--ring:0 0 0 3px rgba(37,85,214,.28)}
+@media (prefers-color-scheme:dark){:root{--bg:#0c0f16;--surface:#141924;--surface-2:#1a2130;--surface-3:#212a3b;--border:#28303f;--border-strong:#3a4557;
+ --ink:#eef2f8;--ink-2:#b3bece;--ink-3:#7e8a9c;--accent:#6c93ff;--accent-soft:#1c2740;--good:#4dc98a;--good-soft:#123526;--bad:#ff7484;--bad-soft:#3a1720;
+ --warn:#e3a94e;--warn-soft:#372814;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);--ring:0 0 0 3px rgba(108,147,255,.35)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:22px 20px 72px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 22px;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--border)}
+.eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1{margin:2px 0 0;font-size:clamp(20px,2.6vw,27px);font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.cat{font-size:12px;color:var(--ink-3);font-family:"IBM Plex Mono",monospace;margin-top:3px}
+.ctrl{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctrl label{font-size:12px;color:var(--ink-3);font-weight:500}
+select{font-family:"IBM Plex Mono",monospace;font-size:13.5px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--border-strong);border-radius:9px;padding:8px 11px;cursor:pointer;box-shadow:var(--shadow)}
+select:focus-visible,button:focus-visible,input:focus-visible{outline:none;box-shadow:var(--ring)}
+.latest{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--good);background:var(--good-soft);padding:5px 10px;border-radius:999px;font-family:"IBM Plex Mono",monospace}
+.latest::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good)}
+.latest.old{color:var(--ink-3);background:var(--surface-3)}.latest.old::before{background:var(--neu)}
+section{margin-bottom:30px}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 11px;margin:0 2px 14px}
+.sec-head h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.sec-head .hint{font-size:12px;color:var(--ink-3)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.summary{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:24px;box-shadow:var(--shadow);overflow:hidden}
+.hl-basis{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:10px 18px;border-bottom:1px solid var(--border);font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-3);background:var(--surface-2)}
+.hl-basis b{color:var(--ink);font-weight:600}
+.hl-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.hl{display:flex;flex-direction:column;gap:5px;padding:16px 18px;border-right:1px solid var(--border)}
+.hl:last-child{border-right:none}
+.hl .k{font-size:11.5px;color:var(--ink-3);font-weight:500}
+.hl .num{font-family:"IBM Plex Mono",monospace;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.hl .sub{font-size:11px;color:var(--ink-3);font-family:"IBM Plex Mono",monospace}
+.up{color:var(--good)}.dn{color:var(--bad)}.flat{color:var(--ink-3)}
+.todo{padding:12px 18px 14px;border-top:1px solid var(--border);background:var(--surface-2)}
+.todo h3{margin:0 0 6px;font-size:12px;color:var(--ink-3);font-weight:600;letter-spacing:.04em}
+.todo li{margin:3px 0;font-size:13.5px}.todo ul{margin:0;padding-left:18px}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th{font-size:11.5px;color:var(--ink-3);font-weight:600;background:var(--surface-2);position:sticky;top:0}
+th.l,td.l{text-align:left}
+td.name{white-space:normal;min-width:180px;max-width:360px}
+tr.total td{font-weight:700;background:var(--surface-2)}
+th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--accent)}
+th.sort.on::after{content:" ▼";font-size:9px}th.sort.on.asc::after{content:" ▲"}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.chip.good{background:var(--good-soft);color:var(--good)}.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.neu{background:var(--surface-3);color:var(--ink-2)}.chip.mute{background:var(--surface-3);color:var(--ink-3)}.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.r-good{color:var(--good);font-weight:700}.r-bad{color:var(--bad);font-weight:700}
+.pend{font-size:10.5px;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:1px 6px;margin-left:5px;font-family:"IBM Plex Sans KR",sans-serif}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.card,.hl,.summary{min-width:0}.todo li{overflow-wrap:anywhere}.cat{overflow-wrap:anywhere}body{overflow-x:hidden}
+.card h3{margin:0 0 10px;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--surface-3);border-radius:9px;padding:3px;gap:2px}
+.seg button{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-3);background:none;border:none;border-radius:7px;padding:6px 12px;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--accent);box-shadow:var(--shadow)}
+.tools input{font-family:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--border-strong);border-radius:9px;padding:7px 11px;min-width:150px}
+.more{width:100%;margin-top:10px;font-family:inherit;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border:none;border-radius:9px;padding:9px;cursor:pointer}
+.sub-row td{background:var(--surface-2);font-size:12px;color:var(--ink-2);white-space:normal;text-align:left}
+tr.vrow{cursor:pointer}tr.vrow:hover td{background:var(--surface-2)}
+.note{font-size:12px;color:var(--ink-3);margin:10px 2px 0;line-height:1.6}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-3);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg text{font-family:"IBM Plex Mono",monospace;fill:var(--ink-3);font-size:11px}
+.m-only{display:none}.divider td{background:var(--good-soft);color:var(--good);font-weight:700;font-size:12px;text-align:left;white-space:normal}.empty{padding:30px;text-align:center;color:var(--ink-3)}
+footer{margin-top:34px;font-size:11.5px;color:var(--ink-3);display:flex;flex-wrap:wrap;gap:6px 18px;font-family:"IBM Plex Mono",monospace}
+@media(max-width:820px){.hl-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.hl{border-bottom:1px solid var(--border)}.grid2{grid-template-columns:minmax(0,1fr)}.hl:nth-child(2n){border-right:none}}
+@media(max-width:560px){.m-h{display:none}.m-only{display:inline}.growth th,.growth td{padding:7px 1px;font-size:10.5px}.card{padding:10px}th,td{padding:6px 4px!important;font-size:11.5px!important}td.name{min-width:92px!important;max-width:130px}.chip{padding:2px 6px;font-size:10.5px}.pend{display:none}.wrap{padding:16px 13px 56px}.ctrl{width:100%;margin-left:0}.hl{padding:13px 14px}.hl .num{font-size:20px}.hl-basis{padding:9px 14px}
+ th,td{padding:7px 8px;font-size:12px}td.name{min-width:140px}.card{padding:13px}
+ td.name{position:sticky;left:0;background:var(--surface);z-index:1}th.l{position:sticky;left:0;z-index:2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+ <div>
+  <div class="eyebrow">Daily Google Ads Report</div>
+  <h1>삼국의 노예들 · 구글애즈</h1>
+  <div class="cat" id="cat"></div>
+ </div>
+ <div class="ctrl">
+  <label for="dateSel">보고 일자</label>
+  <select id="dateSel"></select>
+  <span class="latest" id="latest"></span>
+ </div>
+</header>
+<div id="app"></div>
+<footer id="foot"></footer>
+</div>
+<script>
+const DATA=/*DATA*/null;
+const dates=Object.keys(DATA).sort().reverse();
+const $=s=>document.querySelector(s);
+const won=v=>v==null?"—":"₩"+Math.round(v).toLocaleString("ko-KR");
+const num=v=>v==null?"—":Math.round(v).toLocaleString("ko-KR");
+const pct=v=>v==null?"—":(Math.round(v*10)/10).toFixed(1)+"%";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const man=v=>(v/1e4>=100?Math.round(v/1e4).toLocaleString('ko-KR'):Math.round(v/1e4*10)/10)+'만';
+const niceStep=r=>{const e=Math.pow(10,Math.floor(Math.log10(r))),f=r/e;return (f<=1?1:f<=2?2:f<=5?5:10)*e};
+const roasCls=v=>v==null?"":v<70?"r-bad":v>=150?"r-good":"";
+const roasCell=(v,p)=>v==null?"—":'<span class="'+roasCls(v)+'">'+pct(v)+"</span>"+(p?'<span class="pend">집계 중</span>':"");
+const vcls=v=>/잘되는/.test(v)?"good":/부진/.test(v)?"bad":/자료/.test(v)?"mute":"neu";
+const delta=v=>'<span class="'+(v>0?"up":v<0?"dn":"flat")+'">'+(v>0?"▲ ":v<0?"▼ ":"")+Math.abs(v)+"%</span>";
+const state={sort:{videos:["cost",0],texts:["cost",0]},tab:"videos",all:false,filter:"",q:""};
+
+function chartDaily(D){
+ const R=D.daily;if(!R.length)return"";
+ const W=720,H=260,L=50,Rr=46,T=14,Bt=30,iw=W-L-Rr,ih=H-T-Bt;
+ const mm=Math.max(...R.map(r=>Math.max(r.cost||0,r.rev||0)))||1,st=niceStep(mm/4),mx=st*Math.ceil(mm/st);
+ const rm=Math.max(100,...R.map(r=>r.roas||0)),rst=rm>400?200:100,rmx=rst*Math.ceil(rm/rst);
+ const bw=iw/R.length,g=bw*.14,b=(bw-g*3)/2;
+ const y=v=>T+ih-(v/mx)*ih, yr=v=>T+ih-(v/rmx)*ih;
+ let s='<svg viewBox="0 0 '+W+" "+H+'" width="100%" role="img" aria-label="일별 비용·매출·ROAS 그래프">';
+ for(let v=0;v<=mx+1;v+=st){const yy=y(v);s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--border)"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end">'+(v?man(v):"0")+"</text>";}
+ for(let v=0;v<=rmx;v+=rst){s+='<text x="'+(W-Rr+6)+'" y="'+(yr(v)+4)+'">'+v+"%</text>";}
+ s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+yr(100)+'" y2="'+yr(100)+'" stroke="var(--warn)" stroke-dasharray="5 4" opacity=".8"/>';
+ R.forEach((r,i)=>{const x0=L+bw*i+g;
+  s+='<rect x="'+x0+'" y="'+y(r.cost||0)+'" width="'+b+'" height="'+(T+ih-y(r.cost||0))+'" rx="3" fill="var(--accent)" opacity=".85"><title>'+r.d+" 비용 "+won(r.cost)+"</title></rect>";
+  s+='<rect x="'+(x0+b+g)+'" y="'+y(r.rev||0)+'" width="'+b+'" height="'+(T+ih-y(r.rev||0))+'" rx="3" fill="var(--good)" opacity=".85"><title>'+r.d+" 매출 "+won(r.rev)+"</title></rect>";
+  s+='<text x="'+(L+bw*i+bw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+r.d+"</text>";});
+ const pts=R.map((r,i)=>[L+bw*i+bw/2,yr(r.roas||0),r]);
+ s+='<polyline fill="none" stroke="var(--warn)" stroke-width="2.2" points="'+pts.map(p=>p[0]+","+p[1]).join(" ")+'"/>';
+ pts.forEach(p=>{s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+(p[2].pending?"var(--surface)":"var(--warn)")+'" stroke="var(--warn)" stroke-width="2"><title>'+p[2].d+" ROAS "+pct(p[2].roas)+(p[2].pending?" (집계 중)":"")+"</title></circle>";});
+ return '<div class="legend"><span><i style="background:var(--accent)"></i>비용 (왼쪽 축, 원)</span><span><i style="background:var(--good)"></i>광고 매출</span><span><i style="background:var(--warn)"></i>ROAS (오른쪽 축) · 점선 = 100% 기준 · 속 빈 점 = 집계 중</span></div>'+s+"</svg>";
+}
+function chartHourly(D){
+ const R=D.hourly;if(!R.length)return"";
+ const W=720,H=220,L=50,Rr=46,T=12,Bt=28,iw=W-L-Rr,ih=H-T-Bt;
+ const mm=Math.max(...R.map(r=>Math.max(r.cost||0,r.rev||0)))||1,st=niceStep(mm/3),mx=st*Math.ceil(mm/st);
+ const cm=Math.max(100,...R.map(r=>r.cum||0)),cst=cm>200?100:50,cmx=cst*Math.ceil(cm/cst);
+ const bw=iw/R.length,g=bw*.12,b=(bw-g*3)/2;
+ const y=v=>T+ih-(v/mx)*ih,yc=v=>T+ih-(v/cmx)*ih;
+ let s='<svg viewBox="0 0 '+W+" "+H+'" width="100%" role="img" aria-label="시간대별 비용·매출·예산 소진">';
+ for(let v=0;v<=mx+1;v+=st){const yy=y(v);s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--border)"/><text x="'+(L-6)+'" y="'+(yy+4)+'" text-anchor="end">'+(v?man(v):"0")+"</text>";}
+ for(let v=0;v<=cmx;v+=cst){s+='<text x="'+(W-Rr+6)+'" y="'+(yc(v)+4)+'">'+v+"%</text>";}
+ s+='<line x1="'+L+'" x2="'+(W-Rr)+'" y1="'+yc(100)+'" y2="'+yc(100)+'" stroke="var(--bad)" stroke-dasharray="4 3"/>';
+ R.forEach((r,i)=>{const x0=L+bw*i+g;
+  s+='<rect x="'+x0+'" y="'+y(r.cost||0)+'" width="'+b+'" height="'+(T+ih-y(r.cost||0))+'" rx="2" fill="var(--accent)" opacity=".85"><title>'+r.h+" 비용 "+won(r.cost)+"</title></rect>";
+  s+='<rect x="'+(x0+b+g)+'" y="'+y(r.rev||0)+'" width="'+b+'" height="'+(T+ih-y(r.rev||0))+'" rx="2" fill="var(--good)" opacity=".85"><title>'+r.h+" 매출 "+won(r.rev)+"</title></rect>";
+  s+='<text x="'+(L+bw*i+bw/2)+'" y="'+(H-9)+'" text-anchor="middle">'+r.h.replace("시","")+"</text>";});
+ s+='<polyline fill="none" stroke="var(--warn)" stroke-width="2" points="'+R.map((r,i)=>(L+bw*i+bw/2)+","+yc(r.cum||0)).join(" ")+'"/>';
+ return '<div class="legend"><span><i style="background:var(--accent)"></i>비용 (왼쪽 축, 원)</span><span><i style="background:var(--good)"></i>광고 매출</span><span><i style="background:var(--warn)"></i>일예산 소진 누적 % (오른쪽 축) · 빨간 점선 = 100%</span></div>'+s+"</svg>";
+}
+function grpTable(rows,first){
+ return '<div class="tablewrap"><table><thead><tr><th class="l">'+first+'</th><th>비용</th><th>설치</th><th class="m-h">CPI</th><th class="m-h">결제</th><th class="m-h">매출</th><th>ROAS</th></tr></thead><tbody>'+
+ rows.map(r=>'<tr><td class="l name">'+esc(r.name)+'</td><td class="mono">'+won(r.cost)+'</td><td class="mono">'+num(r.installs)+'</td><td class="mono m-h">'+won(r.cpi)+'</td><td class="mono m-h">'+num(r.pay)+'</td><td class="mono m-h">'+won(r.rev)+'</td><td class="mono">'+roasCell(r.roas)+"</td></tr>").join("")+"</tbody></table></div>";
+}
+function creativeCard(D){
+ const kind=state.tab,list=D[kind];
+ const verd=["잘되는 후보","보통","부진 후보","자료 부족"];
+ let rows=list.filter(r=>(!state.filter||r.verdict===state.filter)&&(!state.q||r.name.toLowerCase().includes(state.q.toLowerCase())));
+ const [key,asc]=state.sort[kind];
+ rows=rows.slice().sort((a,b)=>{const x=a[key],y=b[key];if(typeof x==="string")return asc?x.localeCompare(y):y.localeCompare(x);return asc?(x??-1e18)-(y??-1e18):(y??-1e18)-(x??-1e18)});
+ const total=rows.length,lim=state.all?total:Math.min(10,total);
+ const cols=[["name","소재","l"],["cost","누적 비용"],["installs","설치"],["cpi","CPI","m-h"],["pay","결제","m-h"],["rev","매출","m-h"],["roas","ROAS"],["yCost","어제 비용","m-h"],["verdict","판정","l"]];
+ let h='<div class="tools"><div class="seg"><button data-tab="videos" class="'+(kind==="videos"?"on":"")+'">영상 '+D.videos.length+'</button><button data-tab="texts" class="'+(kind==="texts"?"on":"")+'">제목·설명 '+D.texts.length+'</button></div>'+
+  '<select id="fv"><option value="">판정 전체</option>'+verd.map(v=>'<option '+(state.filter===v?"selected":"")+">"+v+"</option>").join("")+'</select><input id="q" type="search" placeholder="소재 이름 검색" value="'+esc(state.q)+'"></div>';
+ h+='<div class="tablewrap"><table><thead><tr>'+cols.map(c=>'<th class="sort '+(c[2]||"")+(state.sort[kind][0]===c[0]?" on"+(asc?" asc":""):"")+'" data-k="'+c[0]+'">'+c[1]+"</th>").join("")+"</tr></thead><tbody>";
+ const rowHtml=(r,i)=>{
+  let o='<tr class="vrow" data-i="'+i+'"><td class="l name">'+esc(r.name)+'</td><td class="mono">'+won(r.cost)+'</td><td class="mono">'+num(r.installs)+'</td><td class="mono m-h">'+won(r.cpi)+'</td><td class="mono m-h">'+num(r.pay)+'</td><td class="mono m-h">'+won(r.rev)+'</td><td class="mono">'+roasCell(r.roas)+'</td><td class="mono m-h">'+won(r.yCost)+'</td><td class="l"><span class="chip '+vcls(r.verdict)+'">'+esc(r.verdict)+"</span></td></tr>";
+  let sub=['<span class="m-only">CPI '+won(r.cpi)+" · 결제 "+num(r.pay)+" · 매출 "+won(r.rev)+" · 어제 비용 "+won(r.yCost)+" &nbsp;|&nbsp; </span>"];
+  if(r.basis)sub.push("근거: "+esc(r.basis));
+  if(kind==="videos"&&r.yt){sub.push("유튜브 "+won(r.yt.cost)+" · ROAS "+pct(r.yt.roas));if(r.dp&&r.dp.cost)sub.push("디스플레이 "+won(r.dp.cost)+" · ROAS "+pct(r.dp.roas));if(r.se&&r.se.cost)sub.push("검색 "+won(r.se.cost)+" · ROAS "+pct(r.se.roas));}
+  return o+'<tr class="sub-row" data-s="'+i+'" hidden><td colspan="9">'+sub[0]+sub.slice(1).join(" &nbsp;|&nbsp; ")+"</td></tr>";
+ };
+ rows.slice(0,lim).forEach((r,i)=>{h+=rowHtml(r,i)});
+ if(!state.all){const ex=rows.slice(lim).map((r,j)=>[r,lim+j]).filter(x=>x[0].verdict==="잘되는 후보");
+  if(ex.length){h+='<tr class="divider"><td colspan="9">★ 상위 10개 밖의 잘되는 후보 '+ex.length+"개</td></tr>";ex.forEach(x=>{h+=rowHtml(x[0],x[1])});}}
+ h+="</tbody></table></div>";
+ if(!total)h='<div class="tools"></div><div class="empty">조건에 맞는 소재가 없습니다</div>';
+ if(total>10)h+='<button class="more" id="more">'+(state.all?"상위 10개만 보기":"전체 "+total+"개 보기")+"</button>";
+ h+='<p class="note">행을 누르면 판정 근거와 지면별 값이 펼쳐집니다. 열 이름을 누르면 정렬됩니다.'+(D.note?" "+esc(D.note)+".":"")+"</p>";
+ return h;
+}
+function render(date){
+ const D=DATA[date],S=D.summary,v=S.vs;
+ $("#cat").textContent=D.campaign+" · 일예산 "+won(D.dailyBudget)+" · 집행 "+D.startedAt+"~";
+ $("#latest").textContent=date===dates[0]?"최신":"지난 보고";$("#latest").className="latest"+(date===dates[0]?"":" old");
+ let h='<div class="summary"><div class="hl-basis"><span>데이터 기준일 <b>'+date+'</b></span><span>·</span><span>조회 '+esc(D.queriedAt)+'</span></div><div class="hl-strip">'+
+ '<div class="hl"><span class="k">비용</span><span class="num">'+won(S.cost)+'</span><span class="sub">전일 대비 '+delta(v.cost)+"</span></div>"+
+ '<div class="hl"><span class="k">광고 매출</span><span class="num">'+won(S.rev)+'</span><span class="sub">전일 대비 '+delta(v.rev)+"</span></div>"+
+ '<div class="hl"><span class="k">ROAS</span><span class="num '+roasCls(S.roas).replace("r-","")+'">'+pct(S.roas)+'</span><span class="sub">전일 '+pct(v.roasPrev)+" → "+pct(v.roas)+"</span></div>"+
+ '<div class="hl"><span class="k">설치</span><span class="num">'+num(S.installs)+'</span><span class="sub">전일 대비 '+delta(v.installs)+"</span></div>"+
+ '<div class="hl"><span class="k">CPI</span><span class="num">'+won(S.cpi)+'</span><span class="sub">설치당 비용</span></div></div>'+
+ '<div class="todo"><h3>오늘 볼 것</h3><ul>'+S.todo.map(t=>"<li>"+esc(t)+"</li>").join("")+"</ul></div></div>";
+ h+='<section><div class="sec-head"><h2>일별 추이</h2><span class="hint">클릭일 기준 · 최근 '+D.daily.length+'일</span></div><div class="card">'+chartDaily(D)+
+  '<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th class="l">날짜</th><th>비용</th><th class="m-h">클릭</th><th class="m-h">설치</th><th class="m-h">CPI</th><th class="m-h">결제</th><th>매출</th><th>ROAS</th></tr></thead><tbody>'+
+  D.daily.map(r=>'<tr><td class="l">'+r.d+'</td><td class="mono">'+won(r.cost)+'</td><td class="mono m-h">'+num(r.clicks)+'</td><td class="mono m-h">'+num(r.installs)+'</td><td class="mono m-h">'+won(r.cpi)+'</td><td class="mono m-h">'+num(r.pay)+'</td><td class="mono">'+won(r.rev)+'</td><td class="mono">'+roasCell(r.roas,r.pending)+"</td></tr>").join("")+
+  (D.total?'<tr class="total"><td class="l">누적</td><td class="mono">'+won(D.total.cost)+'</td><td class="mono m-h">'+num(D.total.clicks)+'</td><td class="mono m-h">'+num(D.total.installs)+'</td><td class="mono m-h">'+won(D.total.cpi)+'</td><td class="mono m-h">'+num(D.total.pay)+'</td><td class="mono">'+won(D.total.rev)+'</td><td class="mono">'+roasCell(D.total.roas)+"</td></tr>":"")+
+  "</tbody></table></div></div></section>";
+ h+='<section><div class="sec-head"><h2>클릭일별 ROAS 성장</h2><span class="hint">Dn = 클릭일 n일 뒤 조회 값 · 날이 지날수록 채워집니다</span></div><div class="card"><div class="tablewrap"><table class="growth"><thead><tr><th class="l">클릭일</th>'+["D0","D1","D2","D3","D4","D5"].map(k=>"<th>"+k+"</th>").join("")+"</tr></thead><tbody>"+
+  D.growth.map(r=>'<tr><td class="l">'+r.d+"</td>"+["D0","D1","D2","D3","D4","D5"].map(k=>'<td class="mono">'+(r[k]==null?'<span class="flat">·</span>':roasCell(r[k]))+"</td>").join("")+"</tr>").join("")+"</tbody></table></div></div></section>";
+ h+='<section><div class="sec-head"><h2>지면 · 광고그룹</h2><span class="hint">'+date+' 하루 기준</span></div><div class="grid2"><div class="card"><h3>📺 지면별</h3>'+grpTable(D.placement,"지면")+'</div><div class="card"><h3>🗂 광고그룹별</h3>'+grpTable(D.adgroup,"광고그룹")+"</div></div></section>";
+ h+='<section><div class="sec-head"><h2>시간대별</h2><span class="hint">'+date+' · 예산 소진선(점선)이 100%를 넘으면 그날 예산을 다 쓴 시점</span></div><div class="card">'+chartHourly(D)+"</div></section>";
+ h+='<section><div class="sec-head"><h2>소재별</h2><span class="hint">영상 '+D.videos.length+' · 문구 '+D.texts.length+' · 임시 판정</span></div><div class="card" id="creative">'+creativeCard(D)+'</div><p class="note">'+esc(D.criteria||"")+"</p></section>";
+ h+='<section><div class="sec-head"><h2>영상 길이별</h2><span class="hint">제목의 n초 기준</span></div><div class="card">'+grpTable(D.lengths,"길이")+"</div></section>";
+ if(D.blanks){h+='<p class="note">빈칸 안내 · '+Object.values(D.blanks).map(esc).join(' · ')+'</p>';}
+ $("#app").innerHTML=h;bindCreative(D);
+ $("#foot").innerHTML="<span>조회 "+esc(D.queriedAt)+"</span><span>사내 전용 · 검색 노출 차단</span>";
+}
+function bindCreative(D){
+ const root=$("#creative");
+ const redraw=()=>{root.innerHTML=creativeCard(D);bindCreative(D)};
+ root.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;state.all=false;redraw()});
+ root.querySelectorAll("th.sort").forEach(t=>t.onclick=()=>{const k=t.dataset.k,s=state.sort[state.tab];state.sort[state.tab]=[k,s[0]===k?!s[1]:(k==="name"||k==="verdict")];redraw()});
+ const fv=root.querySelector("#fv");if(fv)fv.onchange=()=>{state.filter=fv.value;state.all=false;redraw()};
+ const q=root.querySelector("#q");if(q)q.oninput=()=>{state.q=q.value;state.all=false;const p=q.selectionStart;redraw();const n=root.querySelector("#q");n.focus();n.setSelectionRange(p,p)};
+ const m=root.querySelector("#more");if(m)m.onclick=()=>{state.all=!state.all;redraw()};
+ root.querySelectorAll("tr.vrow").forEach(r=>r.onclick=()=>{const s=root.querySelector('tr[data-s="'+r.dataset.i+'"]');s.hidden=!s.hidden});
+}
+const sel=$("#dateSel");sel.innerHTML=dates.map(d=>"<option>"+d+"</option>").join("");
+sel.onchange=()=>{state.all=false;render(sel.value)};
+const qd=new URLSearchParams(location.search).get("date");if(qd&&DATA[qd])sel.value=qd;
+render(sel.value);
+</script>
+</body>
+</html>

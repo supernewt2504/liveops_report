@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { startScheduler } from '../worker/scheduler.mjs';
 import { runPipeline, runRankPeak } from '../lib/pipeline.mjs';
 import { backupToDrive, driveEnabled } from '../lib/gdrive-backup.mjs';
+import { mountAds } from '../lib/ads-web.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA_DIR = process.env.DATA_DIR || ROOT;          // 대시보드 산출물 위치(볼륨)
@@ -87,6 +88,9 @@ app.get('/admin/peak', (req, res) => {
   res.json({ ok: true, started: true, msg: '순위 피크 수집 시작 (진행상황은 Deploy Logs 참고)' });
   runRankPeak().catch(e => console.error('✗ admin/peak 실패:', e.message));
 });
+
+// 구글애즈 웹 리포트 (ADS_SLUG 32자 이상일 때만 켜짐: 비밀 주소·검색 차단·업로드 전용 토큰)
+mountAds(app, { dataDir: DATA_DIR, slug: process.env.ADS_SLUG, uploadToken: process.env.ADS_UPLOAD_TOKEN, templatePath: path.join(ROOT, 'ads.template.html') });
 
 // 최상위 경로: /jszx-… (비밀 슬러그) · /a · /b (알 수 없으면 통과 → 404)
 app.get('/:key', (req, res, next) => handleReport(req.params.key, req, res, next));
